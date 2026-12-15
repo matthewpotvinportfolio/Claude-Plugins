@@ -1,0 +1,134 @@
+# Changelog
+
+## 0.14.1
+
+- The status line no longer shows the context percentage (`ctx 50%`). It still shows agents, consults and denials. The Context gauge in the pane is unchanged.
+
+## 0.14.0
+
+- The Mods tab is a grouped list, as in iOS Settings: one rounded container, a row per mod with its name on the left and its switch at the far right, a thin line between rows. On the desktop app the switch is a drawn pill (green with the knob right when on, grey with it left when off) and a click on it turns the mod on or off. The terminal writes `● On` / `○ Off`.
+
+## 0.13.0
+
+- Mods tab is now a plain list: one row per mod with an On/Off switch. Off mods stay listed; Flightdeck shows Always On.
+- Removed the Settings button and view, including input-router's part switches. Use /config for mod settings.
+
+## 0.12.0
+
+- Mods tab restyled to match the This Chat cards: one card per mod, two across from 72 columns, a green border and `On` when on, dim and `Off` when off, up to two lines of description, actions aligned at the bottom right. Real buttons in the desktop app. Settings view uses the same cards. Mod names show in Title Case; plugin ids are unchanged.
+
+## 0.11.0
+
+- Shows other mods' hidden model calls: reads the beacons in `mods-logs/helpers.jsonl` and draws one helper card per mod under the lead or the matching subagent, Working, Done or Stale (no end after 2 minutes), with label, model, call count and tokens.
+
+## 0.10.1
+
+- Takes over the last of savings-proof's pricing, so savings-proof could be removed: a helper total with no per-request list is priced at Haiku's short tier, and a Stably line's saved output tokens are worth the output price once.
+
+## 0.10.0
+
+- research-router's Haiku work for the lead is a **Mini Researcher** card in the agent tree, beside Mini Reader: its `/research-router` runs (`Researching` while one works) and the searches auto mode shortened, with the count and the net. Free searches (no Haiku call) and other chats' stay off it. The header counts helpers (`2 Helpers`).
+- The Mods tab and the Today log name research-router Mini Researcher; its records read `Web Search -> Haiku Summary` or `Research -> Haiku Brief`.
+
+## 0.9.2
+
+- input-router is shown as **Mini Reader**: the helper card in the agent tree and the Mods tab.
+
+## 0.9.1
+
+- Mods tab: a `switches.json` that is there but cannot be read or parsed is never overwritten (that would wipe the other mods' switches); the note says so. Only user-scope mods get a switch; a project or local install says its scope.
+
+## 0.9.0
+
+- Savings are net and priced per agent. A record is worth the tokens it kept out of the context at the helped agent's model: one cache write (2x input), then a cache read for each later request of that agent until a compaction, less the helper model's own bill (input-router's Haiku notes, at list price). The lead and subagent cards, the expanded card and the log say `Net +$0.004` or `~$0.002 Net Extra`; a model swap keeps its own figure. Today adds what the Haiku helpers cost. List prices are Savings Proof's table.
+- Input Router shows in the agent tree: input-router's hand-offs for the lead (read live from its state) are an Input Router card beside the subagents, `Reading` while Haiku works, with the file, the count and the net. A file a subagent read stays off it.
+- Smaller agent cards: 15 columns at least, four lines (title, type and model, context and steps, status and clock), up to `maxCards` (now 6) to a row, wrapping to three rows before the one-line list.
+- A Mods tab (`m`): every installed mod (a plugin with a hooks module), on first. On/Off runs `claude plugin enable|disable` and sets the mod's key in `~/.claude/mods/switches.json`, then offers Reload Now. Settings opens the mod's `/config` rows (toggle, next option, or type a value), plus input-router's part switches. Flightdeck itself is always on.
+- Four tabs fit from 33 columns and wrap to two lines below that.
+
+## 0.8.0
+
+A redesign of the side pane, tuned for the desktop app at about 100 columns.
+
+- Wording: labels, headings, statuses and counts in Title Case, with no abbreviations (`ctx` is Context, `tok` Tokens, `st` Steps, `req` Requests, `ttft` First Token). A swap to a dearer model reads `~$2.17 Extra` or `~3k Tokens Extra`, never a negative saving. Stored values are unchanged.
+- The effort gauge has five boxes, low to max.
+- This Chat: from 93 columns the lead card sits on the left and the gate on the right, with the architect under the gate (`layout: wide` from 70, `compact` always stacked). Subagents hang off the lead on a connector tree that animates while they run; past the card limit they become a one-line list. An agent started by another agent is a row in its parent's card. The swimlanes, the SVG time bars and the merge rail are gone. Other loops, the last turn and the session log follow below.
+- All Chats: a summary card (open, running, waiting) with a tree to one card per chat, or a list past the fit, at most 12.
+- Today: a total card with a tree to By Mod and By Chat cards; stacked when narrow.
+- The gate strip runs over up to two rows.
+
+## 0.7.0
+
+Our copy of scasella/claude-flightdeck 0.6.2 (MIT), in the token-saving-mods marketplace.
+
+- The lead and each subagent card show what the token-saving mods saved, read from their shared log, `mods-logs/savings.jsonl`. All figures are estimates.
+- Two new tabs: **All chats** (`a`) lists the open chats with their status, plan-progress task and tokens saved; **Today** (`d`) totals the day by mod and by chat. **This chat** (`t`) is the dashboard as before.
+- Each chat writes one small record to the mod's store for the All chats tab; records a day old are deleted.
+
+## 0.6.2
+
+- The panel below the agents, the turn receipt, keeps its connector when the agents draw as swimlanes or a card is expanded below them, rather than sitting flush against them. Stacked cards still lead into it with their own merge rail. ([#32](https://github.com/scasella/claude-flightdeck/pull/32), thanks @prabhuSub)
+- More credentials are masked before anything is stored: AWS access key ids, Google API keys, JWTs, Atlassian API tokens, `ghu_` and `ghr_` GitHub tokens, PEM private keys, JSON-quoted keys (`{"password":"…"}`) and quoted flag values (`--password "two words"`). The start of your prompt in the session log, an agent's task and answer, and the architect's advice are masked too; until now only tool inputs were. ([#35](https://github.com/scasella/claude-flightdeck/pull/35), thanks @ai94iq)
+- Masking takes time in proportion to the text. A long run such as `a.a.a.…` in a command made the URL-password pattern quadratic (1.6 s on 80,000 characters), inside the hooks a tool call waits on. That pattern now anchors on `://`, and the new JWT pattern starts only where a token can. ([#35](https://github.com/scasella/claude-flightdeck/pull/35), thanks @ai94iq)
+- Text drawn from tools and agents, and an agent's task, lose their control bytes (ESC, the 8-bit CSI), so none can move the cursor or restyle the pane. ([#35](https://github.com/scasella/claude-flightdeck/pull/35), thanks @ai94iq)
+
+## 0.6.1
+
+- On Claude Code before 2.1.299 the pane no longer empties, session log and all, once the first prompt is sent. Since 0.5.1 the connectors between panels asked for `Text`'s monospaced face (`mono`), which Claude Code has only from 2.1.299, and the first connector is drawn when a turn starts. Flightdeck now asks for that face only where `$.session.version()` reports 2.1.299 or later. Older versions draw the connectors in the default face, so on a graphical surface a running connector's right end may jitter again, as before 0.5.1. ([#29](https://github.com/scasella/claude-flightdeck/pull/29); [#28](https://github.com/scasella/claude-flightdeck/issues/28), thanks @Bexxs75 for tracing it to 0.5.1)
+- Flightdeck needs Claude Code 2.1.289 or later, and the README now says so; it said 2.1.287. Since 0.5.0 Flightdeck hooks `ui.fault`, to draw a connector or clock that faulted as plain text, and that event came in 2.1.289. On 2.1.287 and 2.1.288 the session says `flightdeck: hooks module did not load: … "ui.fault" is not an event` and nothing of Flightdeck runs. ([#30](https://github.com/scasella/claude-flightdeck/pull/30))
+- CI runs `claude plugin validate` and the tests on that floor, 2.1.289, as well as on 2.1.309, so a prop or event newer than the floor fails CI instead of a session. The tests that check the connectors' monospaced face ask the engine running them whether it draws that face. ([#30](https://github.com/scasella/claude-flightdeck/pull/30))
+
+## 0.6.0
+
+- Under a Team or Enterprise login, or on a machine with managed settings, the session no longer shows `flightdeck: its session.append hook was skipped`. The hook now takes only the response rows it reads, not the attachment, hook-context and compaction rows that Claude Code's built-in guard keeps from user plugins. ([#21](https://github.com/scasella/claude-flightdeck/pull/21), thanks @jeanfbrito; [#23](https://github.com/scasella/claude-flightdeck/issues/23), thanks @guglielmo)
+- README: Troubleshooting says what that guard costs Flightdeck. It never runs a user plugin's `classic.*` or `session.compact` hooks, so the permission mode shows only from a subagent's start. ([#23](https://github.com/scasella/claude-flightdeck/issues/23))
+- Under that guard, compactions are estimated rather than left at zero. Claude Code reports no context fill until the first response after a compaction, so a main-loop request that finds none after a response came back counts as one. The main box marks the count `⟲~`, with `(estimated)` when there's room, and the log says `context compacted (estimated)`. Wherever `session.compact` runs, its count replaces the estimate. A rewind to the first prompt also counts. ([#23](https://github.com/scasella/claude-flightdeck/issues/23), thanks @guglielmo)
+- A compaction that comes back skipped, vetoed by a plugin or a blocking `PreCompact` hook, is no longer counted in `⟲` or logged as `context compacted`: the conversation stays as it was. ([#26](https://github.com/scasella/claude-flightdeck/pull/26))
+
+## 0.5.1
+
+- The main box's `last req` line shows only the time to first token. Its tokens per second divided the reported output tokens, which include thinking, by the time from the first streamed piece, so when thinking wasn't streamed it read thousands of tokens a second. It is gone rather than wrong. ([#19](https://github.com/scasella/claude-flightdeck/pull/19))
+- On the desktop app the connector between panels no longer jitters at its right end while work runs. It is drawn in the surface's monospaced face, where its dashes and moving dot are each one cell, and clipped at its width. In a terminal it looks the same. ([#19](https://github.com/scasella/claude-flightdeck/pull/19))
+
+## 0.5.0
+
+- The context gauge, its `tokens/window` and the status line's `ctx N%` measure against the compaction window when the session compacts in a smaller one than the model's, whether `autoCompactWindow` (global or per model) or Claude Code sets it. Auto-compaction runs a little before 100%, and the figure reads higher than Claude Code's own status-line percentage, which measures against the model's window. The window comes from a local `summary` breakdown (no request sent), read once per model. ([#9](https://github.com/scasella/claude-flightdeck/issues/9), thanks @DrWBlow)
+- A subagent resumed with `SendMessage` runs again on its card: ◐ running from its next request, `resumed` in the log, and counted in the status line's `agents N/M`. Its clock still counts from the first spawn; the log's `done · …` times each run. A second spawn under the same id resumes the card rather than adding another. ([#8](https://github.com/scasella/claude-flightdeck/issues/8), thanks @momchilon; [#12](https://github.com/scasella/claude-flightdeck/pull/12), thanks @Alendro305)
+- A subagent's turn start no longer logs its prompt as yours or resets the main turn's receipt.
+- `paneColumns` sets the width the docked pane asks for (default 66, at least 40; Claude Code caps the dock at 45% of the terminal). ([#6](https://github.com/scasella/claude-flightdeck/issues/6), thanks @matheusmaais)
+- The pane draws at its real width down to 24 columns, the narrowest dock Claude Code seats, instead of never narrower than 40, so a narrow desktop pane or terminal dock no longer has the right side of every box cut off. Below 40 columns the agents header, the lanes, other loops and the session log take shorter forms, and the gate's file, shell and other buttons wrap. From 40 columns up the pane draws as before.
+- On the desktop app, lines of several colours stay on one line. They are rows of pieces a gap apart, as the session log's lines are, rather than nested Texts the desktop app wrapped; a piece that doesn't fit is left out, and the gate's totals fall back to numbers alone. In a terminal these lines read as before wherever they fit.
+- On graphical surfaces (desktop, VS Code, mobile) the gate strip and the other rows of marks hold fewer marks, since a mark draws wider than a cell there, and still end on the newest; the legend keeps a row of air above the panels; the agents' time axis scales down to a narrow pane. ([#10](https://github.com/scasella/claude-flightdeck/pull/10), thanks @bhpdev1; also found in [#11](https://github.com/scasella/claude-flightdeck/pull/11) by @darrentmorgan)
+- A draw that fails shows `draw failed (…)` in the pane instead of an empty box, and a surface module that faults, such as the cut-off `flightdeck: Client hooks/rail.tsx: …` line in the desktop app, is drawn as plain text on that surface while the rest keeps animating. ([#12](https://github.com/scasella/claude-flightdeck/pull/12), thanks @Alendro305; [#7](https://github.com/scasella/claude-flightdeck/issues/7), thanks @NathanAB)
+- README: the `pluginConfigs` key is the plugin's id, `flightdeck@claude-flightdeck` when installed and `flightdeck` with `--plugin-dir`, and project settings aren't read ([#13](https://github.com/scasella/claude-flightdeck/issues/13), thanks @jangerhard). Troubleshooting notes that the VS Code extension may show no mod pane yet ([#5](https://github.com/scasella/claude-flightdeck/issues/5), thanks @jonathon-lawlor798). A statuslin.es badge ([#7](https://github.com/scasella/claude-flightdeck/issues/7)).
+- CI runs `claude plugin validate`, the tests and `tsc` on every pull request and on `main`.
+
+## 0.4.0
+
+- The main box shows the time left until each rate-limit window resets (`5h ▰▱▱▱▱ 19% ↻3h10m`), from the `resetsAt` the session already reports. Below 56 columns the gauges stay as they were. ([#3](https://github.com/scasella/claude-flightdeck/pull/3), thanks @vihrea1337)
+- The main box shows the last main-loop request's time to first token and decode speed (`last req  ttft 0.8s · 60 tok/s`), timed as its response streams past. ([#1](https://github.com/scasella/claude-flightdeck/issues/1))
+- The session log has a one-row gap above it, in both layouts. ([#2](https://github.com/scasella/claude-flightdeck/issues/2))
+
+## 0.3.2
+
+- A background architect's advice is read from its `SubagentHandback` tool call, where the report actually arrives, with the hand-back text as a fallback. Bold markers no longer leak into the advice line.
+- README: no longer promises that counters survive every update; a change to the state's shape may reset them once.
+
+## 0.3.1
+
+- The main box shows the model and effort as soon as a request starts, not after the first one finishes.
+- Advice from a background architect agent (such as `fable-advisor`) now reaches the architect's `»` line; it arrives as a hand-back message, not as the agent's own answer.
+- New README media showing the Flightdeck header; plainer wording about opening on start.
+- More gate tests (24 in all).
+
+## 0.3.0
+
+First public release.
+
+- Panels: main vitals (context, compactions, cost, rate limits), architect timeline, permission gate strip with per-family drill-down, agent cards and swimlanes, other loops, turn receipt, session log.
+- Layouts: docked one- or two-column, and an 8-row inline summary for the main screen. Cards fall back to swimlanes when they don't fit.
+- Theme colours by default, with a `pastel` palette option.
+- Animated connectors and live clocks as surface modules, only while work flows.
+- Works on the terminal, desktop app, VS Code and mobile surfaces.
+- Config for the architect pattern, labels, panels, layout, card limit, motion, moments, palette, opening on start and the status line.
+- `/clear` and `/flightdeck reset` start the pane fresh; reads tolerate missing or older fields.
