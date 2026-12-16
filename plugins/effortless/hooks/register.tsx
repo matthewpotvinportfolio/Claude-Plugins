@@ -6,6 +6,7 @@ import { flagFixup, isAppNotice, readOutcomes, recordOutcome, since } from './ou
 import { casesFromLessons, fromGrades, keepLessons, lessonLines, mergeCases, takeBack, MINE_FILE, type MineCase, parseGrades, pickTasks, REVIEW_SYSTEM, reviewPrompt } from './review.ts'
 import { lessonsFor, readLessons, recordLesson, resetLessonCache, LESSON_FILE, LESSON_WINDOW_MS, type LessonFs, type LessonSource } from './lessons.ts'
 import { switchedOff } from './switch.ts'
+import { statusText } from './textview.ts'
 import { buildHandoff, handoffFile, redact, WARM_PING, type Warm, warmAfter, warmStep } from './cache.ts'
 import { canonicalModel, helperKey, leadKey, HELPER_SYSTEM, opusProven, routeWorth, runCost, spawnKey, sumUsage, totalTokens, usd, type Needs, type StepUsage } from './routing.ts'
 import type { EngineInterface, ModelForkResult, Register, RenderInput } from 'claude-code'
@@ -1585,6 +1586,23 @@ async function showCache($: EngineInterface) {
 }
 
 /** Minutes left, rounded up, so "1" means under a minute and 0 means cold. */
+/** The bar and bands as text, for a session with no terminal: the status tool, and a bare /effortless there. */
+async function statusNow($: EngineInterface): Promise<string> {
+  const [pk, auto, autoModel, mdl, sug, prog, ags, sv, sw, ht, now] = await Promise.all([
+    read($, pick), read($, isAuto), read($, isAutoModel), read($, model), read($, suggestion), read($, progressState), read($, agentsState), read($, saved), read($, swamped), read($, hot), $.clock.now(),
+  ])
+  const heard = lastResponseAt !== undefined || cacheExpires !== 0
+  return statusText(
+    {
+      model: String(mdl ?? (await sessionModel($).catch(() => '')) ?? ''), pick: pk, isAuto: !!auto, isAutoModel: !!autoModel,
+      cacheMinutes: heard ? await cacheMinutes($) : null, swamped: typeof sw === 'number' ? sw : null, hot: ht as never, suggestion: sug ? String(sug) : null,
+      progress: prog as never, agents: (ags as AgentRec[]) ?? [], stats: savedText(sv as Spent),
+      settings: { bias: config.bias, floor: config.floor, ceiling: config.ceiling, hide: config.hide, modelAuto: config.modelAuto, helpers: config.helpers }, off,
+    },
+    now,
+  )
+}
+
 async function cacheMinutes($: EngineInterface): Promise<number> {
   const left = cacheExpires - (await $.clock.now())
   return left <= 0 ? 0 : Math.ceil(left / 60_000)
@@ -3978,6 +3996,9 @@ export const register: Register = (on, options) => {
     // A typed /effortless never reaches the model, and the model's Skill call never reaches command.run: this tool
     // is how a scheduled task runs the review on its own.
     await $.tool.register({ name: 'review', description: 'Runs the effortless weekly self-review (the same as /effortless review) and returns what it learnt. Use only when the person or a scheduled task asks for the review.', inputSchema: { type: 'object', properties: {} } }).catch(() => undefined)
+    // A session with no terminal (headless, a cloud thread) draws no band: this tool gives the same facts as text,
+    // and commands/effortless.md tells the model to call it for /effortless.
+    await $.tool.register({ name: 'status', description: 'Returns the effortless status as text (model, effort, cache, bands, progress, subagents, spend, settings). Use when the person asks for /effortless, its status or stats.', inputSchema: { type: 'object', properties: {} } }).catch(() => undefined)
     void $.fs.read(`${$.plugin.root}/.claude-plugin/plugin.json`).then(t => { ownVersion = String(JSON.parse(String(t)).version ?? '') }).catch(() => undefined)
     void afterLoad($).catch(() => undefined)
     void drainSetupSave($).catch(() => undefined)
@@ -4229,6 +4250,9 @@ Saved to ${out}.md and .json` }
       $.ui.invalidate('ui.render')
       return { text: 'The cache shows as cold now (a test). Compact is in the footer. The next response restarts the countdown.' }
     }
+    // No surface to draw a band on (headless, a cloud thread): the settings and the bare command answer as text.
+    const headless = (await $.session.surfaces().catch(() => [{}])).length === 0
+    if (arg === 'status' || ((arg === 'settings' || (arg === '' && !wanted)) && headless) || (arg === '' && !wanted)) return { text: await statusNow($) }
     if (arg === 'stats' || arg === 'saved') return { text: `Auto, this session:\n${savedText(await read($, saved))}` }
     if (!wanted) return { text: 'No model suggestion right now.' }
     if (arg === 'switch') {
@@ -4695,6 +4719,11 @@ Saved to ${out}.md and .json` }
     if (e.parentAgentId) rec.parentId = e.parentAgentId
     await update($, agentsState, list => [...list.filter(a => a.id !== id), rec].slice(-40))
     return result
+  })
+
+  on('tool.run', { tool: 'mcp__effortless__status' }, async $ => {
+    await readSwitch($)
+    return { result: await statusNow($) }
   })
 
   on('tool.run', { tool: 'mcp__effortless__review' }, async $ => {
