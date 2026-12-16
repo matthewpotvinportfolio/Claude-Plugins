@@ -2,6 +2,14 @@
 
 claude-projects changes to the Ben AI mods, newest first. To apply an edit: bump the version in the mod's `plugin.json` and the `marketplace.json`, run `claude plugin marketplace update token-saving-mods` and `claude plugin update <mod>@token-saving-mods`, then `/reload-plugins` or restart. A running chat keeps the old code until then. The installed copy is in `~\.claude\plugins\cache\`.
 
+## effortless 1.97.0 and flightdeck 0.15.0 (2026-12-16)
+
+- Headless text view. In a session with no terminal (a cloud thread, `claude -p`) there is no band or pane to draw, so `/effortless` and `/flightdeck` now answer with the same facts as text: model, effort, cache, bands, progress, subagents, spend and settings for effortless; model, context, limits, permission checks, subagents, last turn and log for Flightdeck. In a terminal nothing changes.
+- New tools `mcp__effortless__status` and `mcp__flightdeck__status` return that text. The command files (`commands/effortless.md`, new `commands/flightdeck.md`) tell the model to call them when the mod's own command did not run, which is the case in a cloud thread.
+- Bare `/effortless` still declines a model suggestion when one is showing; with none it now prints the status.
+- Tests: effortless 239 pass; flightdeck 89 pass, 4 fail (the Mods tab tests, which fail the same on main).
+- Master copies live in claude-projects/90_claude/plugins/token-saving-mods; copy these changes back there.
+
 ## effortless 1.96.3 (2026-12-15)
 
 - The bands above the prompt (cold chat, swamped, running hot, model change, handoff, setup) are laid out like the resting bar: the buttons set the height and the text gets the rest of the width, so it is no longer cut off early.

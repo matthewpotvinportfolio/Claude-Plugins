@@ -1,7 +1,8 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, RenderChildren } from 'claude-code'
 
-import type { AgentCard, Architect, Bucket, Check, Gate, HelperCall, Layout, LogLine, Loop, Main, ModRow, ModsView, Roster, Turn, Usage, View, ChatRecord, Saving, Savings } from '../types'
+import type { AgentCard, Architect, Bucket, Check, Gate, HelperCall, Layout, LogLine, Loop, Main, ModRow, ModsView, Receipt, Roster, Turn, Usage, View, ChatRecord, Saving, Savings } from '../types'
+import { textView } from './textview'
 import { EMPTY_MODS, SELF, readMods, reloadPlugins, switchMod } from './mods'
 import {
   DEFAULT_ARCHITECT,
@@ -535,6 +536,22 @@ async function pressSwitch($: EngineInterface, row: ModRow) {
 
 // ---------------------------------------------------------------- hooks
 
+/** The pane as text, for a session with no terminal: the status tool and a bare /flightdeck there. */
+async function statusText($: EngineInterface): Promise<string> {
+  const [m, u, ar, g, ag, lg, tn, rc, sv, now] = await Promise.all([
+    read($, main), read($, usage), read($, architect), read($, gate), read($, agents), read($, log), read($, turn), read($, receipt), read($, savings), $.clock.now(),
+  ])
+  const lines = (sv as Savings | null)?.lines ?? []
+  return textView(
+    {
+      main: normalize(DEFAULT_MAIN, m), usage: normalize(DEFAULT_USAGE, u), architect: normalize(DEFAULT_ARCHITECT, ar), gate: normalizeGate(g),
+      agents: listOf<AgentCard>(ag).map(normalizeCard), log: normalizeLog(lg), turn: normalize(DEFAULT_TURN, tn), receipt: (rc as Receipt | null) ?? null,
+      saved: { tokens: lines.reduce((n, l) => n + l.saved, 0), records: lines.length },
+    },
+    now,
+  )
+}
+
 export const register: Register = (on, options) => {
   const cfg = parseConfig(options)
   const C = PALETTES[cfg.palette]
@@ -547,6 +564,9 @@ export const register: Register = (on, options) => {
       description: 'Flightdeck, the live agent dashboard: open, close, reset, or set the layout',
       argumentHint: '[open|close|reset|layout auto|compact|wide|mini]',
     })
+    // A session with no terminal (headless, a cloud thread) cannot draw the pane; this tool returns the same
+    // figures as text, and commands/flightdeck.md tells the model to call it for /flightdeck.
+    await $.tool.register({ name: 'status', description: 'Returns the Flightdeck dashboard as text (model, effort, context, limits, permission checks, subagents, last turn, log). Use when the person asks for /flightdeck or the status of this session.', inputSchema: { type: 'object', properties: {} } }).catch(() => undefined)
     await migrate($)
     // A host without usage (headless, an SDK host, a session not yet bound) just starts without it.
     const u = await $.session.usage().catch(() => null)
@@ -597,6 +617,8 @@ export const register: Register = (on, options) => {
     return next(e)
   })
 
+  on('tool.run', { tool: 'mcp__flightdeck__status' }, async $ => ({ result: await statusText($) }))
+
   on('command.run', { command: 'flightdeck' }, async ($, e) => {
     const [verb = 'open', arg = ''] = e.args.trim().split(/\s+/)
     if (verb === 'close') {
@@ -616,6 +638,9 @@ export const register: Register = (on, options) => {
       return { text: opened.isPlaced ? `Flightdeck layout: ${layout}.` : `Layout set to ${layout}; the pane is not shown yet: ${opened.reason}` }
     }
     const opened = await openPane($, cfg)
+    // No surface to draw on (headless, a cloud thread): the same facts as text.
+    if (!opened.isPlaced && /no-surface/.test(opened.reason)) return { text: await statusText($) }
+    if (verb === 'status') return { text: await statusText($) }
     if (!opened.isPlaced) return { text: `Flightdeck is not shown yet: ${opened.reason}` }
     return { text: 'Flightdeck opened. Focus it with ctrl+x tab; 1-6 expand cards, f/s/o open the gate rows.' }
   })
