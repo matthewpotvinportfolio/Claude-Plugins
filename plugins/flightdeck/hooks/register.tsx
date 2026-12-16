@@ -3,6 +3,8 @@ import type { EngineInterface, Register, RenderChildren } from 'claude-code'
 
 import type { AgentCard, Architect, Bucket, Check, Gate, HelperCall, Layout, LogLine, Loop, Main, ModRow, ModsView, Receipt, Roster, Turn, Usage, View, ChatRecord, Saving, Savings } from '../types'
 import { textView } from './textview'
+import { LIVE_DIR, LIVE_ROOT, LIVE_BEAT_MS, liveChanged, liveFile, liveOf } from './live'
+import type { LiveRecord } from './live'
 import { EMPTY_MODS, SELF, readMods, reloadPlugins, switchMod } from './mods'
 import {
   DEFAULT_ARCHITECT,
@@ -378,6 +380,24 @@ async function loadSavings($: EngineInterface) {
   }
 }
 
+let lastLive: LiveRecord | null = null
+
+/** A cloud thread (the project's shared folder is there) leaves its status as a file the dashboard page reads. Metrics only. */
+async function writeLive($: EngineInterface, chat: ChatRecord) {
+  try {
+    if (!(await $.fs.exists(LIVE_ROOT))) return
+    const [m, u, ag] = await Promise.all([read($, main), read($, usage), read($, agents)])
+    const rec = liveOf(chat, normalize(DEFAULT_MAIN, m), normalize(DEFAULT_USAGE, u), listOf<AgentCard>(ag).map(normalizeCard))
+    if (lastLive && !liveChanged(lastLive, rec) && rec.at - lastLive.at < LIVE_BEAT_MS) return
+    // fs.write may not create the folder.
+    if (!(await $.fs.exists(LIVE_DIR))) await $.process.run(['/bin/sh', '-c', 'mkdir -p "$1"', 'sh', LIVE_DIR], { timeoutMs: 5000 }).catch(() => undefined)
+    await $.fs.write(liveFile(rec.id), `${JSON.stringify(rec)}\n`)
+    lastLive = rec
+  } catch {
+    // No shared folder or no write: the dashboard just doesn't see this thread.
+  }
+}
+
 /** Leaves this chat's record in the store, when it says something new or has not been written for a while. */
 async function publish($: EngineInterface, patch: Partial<Pick<ChatRecord, 'status' | 'doing' | 'ended'>>) {
   try {
@@ -402,6 +422,7 @@ async function publish($: EngineInterface, patch: Partial<Pick<ChatRecord, 'stat
     if (rec.status === 'idle' && isPlanWaiting(plans)) rec.status = 'waiting'
     if (had && now - had.at < BEAT_MS && JSON.stringify({ ...had, at: 0 }) === JSON.stringify({ ...rec, at: 0 })) return
     await $.store.set(key, rec)
+    await writeLive($, rec)
   } catch {
     // No store or no chat id: the other chats just don't see this one.
   }

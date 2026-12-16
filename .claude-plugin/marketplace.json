@@ -27,7 +27,7 @@
       "name": "flightdeck",
       "source": "./plugins/flightdeck",
       "description": "Our copy of scasella/claude-flightdeck (MIT, 0.6.2): a live agent dashboard pane, plus what the token-saving mods saved (net, per agent), the Mini Reader and Mini Researcher helpers, every open chat, today's totals and a Mods tab to turn each mod on or off",
-      "version": "0.15.0"
+      "version": "0.16.0"
     }
   ]
 }

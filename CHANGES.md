@@ -2,6 +2,11 @@
 
 claude-projects changes to the Ben AI mods, newest first. To apply an edit: bump the version in the mod's `plugin.json` and the `marketplace.json`, run `claude plugin marketplace update token-saving-mods` and `claude plugin update <mod>@token-saving-mods`, then `/reload-plugins` or restart. A running chat keeps the old code until then. The installed copy is in `~\.claude\plugins\cache\`.
 
+## flightdeck 0.16.0 (2026-12-16)
+
+- Live status file for a cloud thread. When `/mnt/project-files` exists (a cloud thread in a project), Flightdeck writes `flightdeck-live/<session>.json` there on its 15 s tick and at turn changes: model, effort, context, limits, cost, subagent counts and a short activity line. Metrics only. A dashboard page with the `files` capability reads that folder. Nothing changes in a terminal chat.
+- Master copies live in claude-projects/90_claude/plugins/token-saving-mods; copy these changes back there.
+
 ## effortless 1.97.0 and flightdeck 0.15.0 (2026-12-16)
 
 - Headless text view. In a session with no terminal (a cloud thread, `claude -p`) there is no band or pane to draw, so `/effortless` and `/flightdeck` now answer with the same facts as text: model, effort, cache, bands, progress, subagents, spend and settings for effortless; model, context, limits, permission checks, subagents, last turn and log for Flightdeck. In a terminal nothing changes.

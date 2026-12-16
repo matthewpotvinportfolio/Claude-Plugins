@@ -2268,3 +2268,18 @@ test('text view: idle chat prints every section', () => {
   expect(t).toContain('None yet.')
   expect(t).toContain('You: hello')
 })
+
+import { liveChanged, liveFile, liveOf } from '../hooks/live'
+
+test('live record: metrics only, safe file name, change test ignores the time', () => {
+  const chat = { id: 'a/b c', name: 'repo', status: 'running', doing: 'Edit x.ts', task: null, saved: 5, at: 100, ended: false } as const
+  const main = { model: 'Sonnet', effort: 'Medium', mode: 'Auto', steps: 1, isRunning: true }
+  const usage = { pct: 9, tokens: 86000, window: 1_000_000, costUsd: 0.17, limits: [{ kind: '5h', pct: 18 }] }
+  const rec = liveOf(chat as never, main as never, usage as never, [{ endedAt: null }, { endedAt: 5 }] as never)
+  expect(rec.agentsRunning).toBe(1)
+  expect(rec.agentsTotal).toBe(2)
+  expect(rec.limits[0].resetsAt).toBeNull()
+  expect(liveFile('a/b c')).toBe('/mnt/project-files/flightdeck-live/a_b_c.json')
+  expect(liveChanged(rec, { ...rec, at: 999 })).toBe(false)
+  expect(liveChanged(rec, { ...rec, ctxPct: 10 })).toBe(true)
+})
