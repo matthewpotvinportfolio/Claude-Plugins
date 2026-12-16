@@ -2244,27 +2244,3 @@ test('beacons written by other chats are ignored', async ($, on) => {
   expect(await ui.find({ text: /Helper/ })).toBeUndefined()
   await ui.unmount()
 })
-
-import { textView } from '../hooks/textview'
-
-test('text view: idle chat prints every section', () => {
-  const t = textView(
-    {
-      main: { model: 'claude-sonnet-5-5', effort: 'high', mode: 'default', steps: 3, isRunning: false },
-      usage: { ...DEFAULT_USAGE, pct: 42, tokens: 84000, window: 200000, costUsd: 1.5 },
-      architect: DEFAULT_ARCHITECT,
-      gate: DEFAULT_GATE,
-      agents: [],
-      log: [{ at: 1000, who: 'You', text: 'hello', agentId: null, kind: 'info' }],
-      turn: DEFAULT_TURN,
-      receipt: null,
-    },
-    5000,
-  )
-  expect(t).toContain('Sonnet 5.5 · Main')
-  expect(t).toContain('Effort High')
-  expect(t).toContain('42%')
-  expect(t).toContain('No consults yet.')
-  expect(t).toContain('None yet.')
-  expect(t).toContain('You: hello')
-})

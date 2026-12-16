@@ -9,7 +9,7 @@
       "name": "effortless",
       "source": "./plugins/effortless",
       "description": "Our copy of HeyCubit/effortless (MIT, 1.72.0): a judge picks the effort and model for each prompt and helper, shows it under the prompt box and counts down the prompt cache. No update check.",
-      "version": "1.97.0"
+      "version": "1.96.3"
     },
     {
       "name": "input-router",
@@ -27,7 +27,7 @@
       "name": "flightdeck",
       "source": "./plugins/flightdeck",
       "description": "Our copy of scasella/claude-flightdeck (MIT, 0.6.2): a live agent dashboard pane, plus what the token-saving mods saved (net, per agent), the Mini Reader and Mini Researcher helpers, every open chat, today's totals and a Mods tab to turn each mod on or off",
-      "version": "0.15.0"
+      "version": "0.14.1"
     }
   ]
 }
